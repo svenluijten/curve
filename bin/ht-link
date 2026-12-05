@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+BRANCH="${1:?Missing branch name}"
+REPO_PATH="${2:?Missing repository path}"
+WORKTREE_PATH="${3:?Missing worktree path}"
+
+# Derive project name from the bare repository's parent directory.
+if [[ "$(basename "$REPO_PATH")" == ".git" ]]; then
+    PROJECT="$(basename "$(dirname "$REPO_PATH")")"
+else
+    PROJECT="$(basename "$REPO_PATH")"
+fi
+
+# Convert a string into a valid DNS label.
+slugify() {
+    printf '%s' "$1" |
+        tr '[:upper:]' '[:lower:]' |
+        sed -E '
+            s/[^a-z0-9-]+/-/g
+            s/^-+//
+            s/-+$//
+            s/-+/-/g
+        ' |
+        cut -c1-63
+}
+
+BRANCH_SLUG="$(slugify "$BRANCH")"
+PROJECT_SLUG="$(slugify "$PROJECT")"
+
+DOMAIN="${BRANCH_SLUG}.${PROJECT_SLUG}"
+
+echo "Linking ${WORKTREE_PATH}"
+echo "Domain: ${DOMAIN}.test"
+
+cd "$WORKTREE_PATH"
+
+herd link "$DOMAIN"
+

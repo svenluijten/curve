@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+COMMAND="${1:-}"
+
+if [[ -z "$COMMAND" ]]; then
+    echo "Usage: ht <command> [arguments...]"
+    exit 1
+fi
+
+shift
+
+SCRIPT="$(command -v "ht-${COMMAND}" || true)"
+
+if [[ -z "$SCRIPT" ]]; then
+    echo "Unknown command: ${COMMAND}" >&2
+    exit 1
+fi
+
+exec "$SCRIPT" "$@"
+
