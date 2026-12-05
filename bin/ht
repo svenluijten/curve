@@ -11,7 +11,13 @@ fi
 
 shift
 
-SCRIPT="$(command -v "ht-${COMMAND}" || true)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+SCRIPT="${SCRIPT_DIR}/ht-${COMMAND}"
+
+if [[ ! -x "$SCRIPT" ]]; then
+    SCRIPT="$(command -v "ht-${COMMAND}" || true)"
+fi
 
 if [[ -z "$SCRIPT" ]]; then
     echo "Unknown command: ${COMMAND}" >&2
