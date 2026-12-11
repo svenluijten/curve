@@ -14,7 +14,7 @@ import (
 const usage = `Usage:
   curve link <path>     Serve the worktree at <path> with Herd
   curve unlink <path>   Stop serving the worktree at <path>
-  curve unlink          Pick broken Herd links to remove
+  curve cleanup         Pick broken Herd links to remove
 `
 
 // Env is everything Run needs from the outside world.
@@ -44,8 +44,8 @@ func Run(args []string, env Env) int {
 		err = changeLink(env, "link", args[1])
 	case args[0] == "unlink" && len(args) == 2:
 		err = changeLink(env, "unlink", args[1])
-	case args[0] == "unlink" && len(args) == 1:
-		err = unlinkBroken(env)
+	case args[0] == "cleanup" && len(args) == 1:
+		err = cleanup(env)
 	default:
 		fmt.Fprint(env.Stderr, usage)
 		return 2
@@ -61,7 +61,7 @@ func Run(args []string, env Env) int {
 // changeLink runs `herd link` or `herd unlink` for the worktree containing path.
 func changeLink(env Env, action, path string) error {
 	if _, err := os.Stat(path); action == "unlink" && errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%s does not exist; run curve unlink without a path to remove broken Herd links", path)
+		return fmt.Errorf("%s does not exist; run curve cleanup to remove broken Herd links", path)
 	}
 	wt, err := site.Resolve(path)
 	if err != nil {
@@ -80,8 +80,8 @@ func changeLink(env Env, action, path string) error {
 	return nil
 }
 
-// unlinkBroken lets the user pick broken Herd links to remove, or lists them without a terminal.
-func unlinkBroken(env Env) error {
+// cleanup lets the user pick broken Herd links to remove, or lists them without a terminal.
+func cleanup(env Env) error {
 	broken, err := site.BrokenLinks(env.HerdDir)
 	if err != nil {
 		return err
@@ -92,7 +92,7 @@ func unlinkBroken(env Env) error {
 	}
 
 	if !env.Interactive {
-		fmt.Fprintln(env.Stdout, "Broken Herd links (run curve unlink in a terminal to remove them):")
+		fmt.Fprintln(env.Stdout, "Broken Herd links (run curve cleanup in a terminal to remove them):")
 		for _, link := range broken {
 			fmt.Fprintf(env.Stdout, "  %s → %s\n", link.Name, link.Target)
 		}

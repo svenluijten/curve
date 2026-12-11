@@ -104,7 +104,7 @@ func TestUnlinkPath(t *testing.T) {
 	}
 }
 
-func TestUnlinkInteractive(t *testing.T) {
+func TestCleanupInteractive(t *testing.T) {
 	h := newHarness(t)
 	h.addBrokenLink(t, "dead-a")
 	h.addBrokenLink(t, "dead-b")
@@ -113,7 +113,7 @@ func TestUnlinkInteractive(t *testing.T) {
 		return links[:1], nil
 	}
 
-	if code := Run([]string{"unlink"}, h.env); code != 0 {
+	if code := Run([]string{"cleanup"}, h.env); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
 	}
 	if len(h.picked) != 2 {
@@ -124,12 +124,12 @@ func TestUnlinkInteractive(t *testing.T) {
 	}
 }
 
-func TestUnlinkInteractiveCancelled(t *testing.T) {
+func TestCleanupCancelled(t *testing.T) {
 	h := newHarness(t)
 	h.addBrokenLink(t, "dead-a")
 	h.env.Pick = func([]site.Link) ([]site.Link, error) { return nil, nil }
 
-	if code := Run([]string{"unlink"}, h.env); code != 0 {
+	if code := Run([]string{"cleanup"}, h.env); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	if len(h.calls) != 0 {
@@ -137,13 +137,13 @@ func TestUnlinkInteractiveCancelled(t *testing.T) {
 	}
 }
 
-func TestUnlinkNonInteractive(t *testing.T) {
+func TestCleanupNonInteractive(t *testing.T) {
 	h := newHarness(t)
 	h.addBrokenLink(t, "dead-a")
 	h.addBrokenLink(t, "dead-b")
 	h.env.Interactive = false
 
-	if code := Run([]string{"unlink"}, h.env); code != 0 {
+	if code := Run([]string{"cleanup"}, h.env); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	if h.picked != nil || len(h.calls) != 0 {
@@ -154,9 +154,9 @@ func TestUnlinkNonInteractive(t *testing.T) {
 	}
 }
 
-func TestUnlinkNothingBroken(t *testing.T) {
+func TestCleanupNothingBroken(t *testing.T) {
 	h := newHarness(t)
-	if code := Run([]string{"unlink"}, h.env); code != 0 {
+	if code := Run([]string{"cleanup"}, h.env); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	if h.stdout.String() != "No broken Herd links.\n" {
@@ -167,10 +167,10 @@ func TestUnlinkNothingBroken(t *testing.T) {
 	}
 }
 
-func TestUnlinkMissingHerdDir(t *testing.T) {
+func TestCleanupMissingHerdDir(t *testing.T) {
 	h := newHarness(t)
 	h.env.HerdDir = filepath.Join(t.TempDir(), "nope")
-	if code := Run([]string{"unlink"}, h.env); code != 1 {
+	if code := Run([]string{"cleanup"}, h.env); code != 1 {
 		t.Errorf("exit %d, want 1", code)
 	}
 	if h.stderr.Len() == 0 {
@@ -192,7 +192,7 @@ func TestHerdFails(t *testing.T) {
 }
 
 func TestUsage(t *testing.T) {
-	for _, args := range [][]string{nil, {"bogus"}} {
+	for _, args := range [][]string{nil, {"bogus"}, {"unlink"}} {
 		h := newHarness(t)
 		if code := Run(args, h.env); code != 2 {
 			t.Errorf("Run(%q) exit %d, want 2", args, code)
@@ -220,8 +220,8 @@ func TestUnlinkPathThatIsGone(t *testing.T) {
 	if code := Run([]string{"unlink", filepath.Join(project, "deleted-worktree")}, h.env); code != 1 {
 		t.Errorf("exit %d, want 1", code)
 	}
-	if !strings.Contains(h.stderr.String(), "without a path") {
-		t.Errorf("stderr = %q, want a hint to run curve unlink without a path", h.stderr)
+	if !strings.Contains(h.stderr.String(), "curve cleanup") {
+		t.Errorf("stderr = %q, want a hint to run curve cleanup", h.stderr)
 	}
 	if len(h.calls) != 0 {
 		t.Errorf("herd calls = %+v, want none", h.calls)

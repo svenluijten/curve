@@ -29,8 +29,8 @@ anything that isn't a letter or digit becomes a `-`.
 ```
 curve link <path>     Serve the worktree at <path> with Herd
 curve unlink <path>   Stop serving the worktree at <path>
-curve unlink          Pick broken Herd links to remove
+curve cleanup         Pick broken Herd links to remove
 ```
 
-`curve unlink` without a path lists every Herd link whose folder no longer exists, whether curve made it or not,
+`curve cleanup` lists every Herd link whose folder no longer exists, whether curve made it or not,
 and lets you pick which ones to remove. When it isn't run in a terminal, it only lists them.
