@@ -2,8 +2,11 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"os"
 
 	"github.com/svenluijten/curve/internal/site"
 )
@@ -57,6 +60,9 @@ func Run(args []string, env Env) int {
 
 // changeLink runs `herd link` or `herd unlink` for the worktree containing path.
 func changeLink(env Env, action, path string) error {
+	if _, err := os.Stat(path); action == "unlink" && errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s does not exist; run curve unlink without a path to remove broken Herd links", path)
+	}
 	wt, err := site.Resolve(path)
 	if err != nil {
 		return err

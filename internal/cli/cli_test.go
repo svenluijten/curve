@@ -212,3 +212,18 @@ func TestVersion(t *testing.T) {
 		t.Errorf("stdout = %q", h.stdout)
 	}
 }
+
+func TestUnlinkPathThatIsGone(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+
+	if code := Run([]string{"unlink", filepath.Join(project, "deleted-worktree")}, h.env); code != 1 {
+		t.Errorf("exit %d, want 1", code)
+	}
+	if !strings.Contains(h.stderr.String(), "without a path") {
+		t.Errorf("stderr = %q, want a hint to run curve unlink without a path", h.stderr)
+	}
+	if len(h.calls) != 0 {
+		t.Errorf("herd calls = %+v, want none", h.calls)
+	}
+}

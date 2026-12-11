@@ -80,7 +80,7 @@ path, because links take precedence over parked folders.
 ## Calls made by Claude (correct if wrong)
 
 - **Picker defaults:** every broken link starts *selected*, since all of them are dead. Cancelling with
-  ctrl+c or esc does nothing.
+  ctrl+c does nothing.
 - **No terminal:** if no terminal is attached, `curve unlink` with no arguments prints the broken links
   and exits 0 without removing anything.
 - **Nothing to clean:** prints "No broken Herd links." and exits 0.

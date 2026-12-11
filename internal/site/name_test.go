@@ -112,3 +112,13 @@ func TestResolveDetachedHead(t *testing.T) {
 		t.Errorf("Name = %q, want main.my-project", wt.Name)
 	}
 }
+
+func TestResolveEmptySlug(t *testing.T) {
+	project := testrepo.New(t, "main")
+	testrepo.Git(t, project, "--git-dir", ".git", "worktree", "add", "--quiet", "-b", "odd", filepath.Join(project, "___"), "main")
+
+	_, err := Resolve(filepath.Join(project, "___"))
+	if err == nil || !strings.Contains(err.Error(), "site name") {
+		t.Errorf("err = %v, want an error about deriving a site name", err)
+	}
+}

@@ -65,11 +65,14 @@ func Resolve(path string) (Worktree, error) {
 		return Worktree{}, err
 	}
 
-	name := Slug(filepath.Base(filepath.Dir(common)))
-	if branch != defaultBranch {
-		name = Slug(filepath.Base(root)) + "." + name
+	project, folder := Slug(filepath.Base(filepath.Dir(common))), Slug(filepath.Base(root))
+	if project == "" || folder == "" {
+		return Worktree{}, fmt.Errorf("cannot derive a Herd site name from %s: its folder names need letters or digits", root)
 	}
-	return Worktree{Root: root, Name: name}, nil
+	if branch == defaultBranch {
+		return Worktree{Root: root, Name: project}, nil
+	}
+	return Worktree{Root: root, Name: folder + "." + project}, nil
 }
 
 func git(args ...string) (string, error) {
