@@ -1,22 +1,36 @@
 # Curve
 
-Curve is a collection of my personal scripts to get [Laravel Herd](https://herd.laravel.com) to play nicely with
-a worktree-heavy git workflow in combination with [Worktrunk](https://worktrunk.dev) and bare 
-git repositories.
+Curve gets [Laravel Herd](https://herd.laravel.com) to play nicely with a worktree-heavy git workflow built on
+bare git repositories and [Worktrunk](https://worktrunk.dev).
 
 ## Installation
 
-Clone the repository and add its `bin` directory to your `$PATH`:
-
 ```bash
-git clone git@github.com:svenluijten/curve.git ~/curve
-echo 'export PATH="$HOME/curve/bin:$PATH"' >> ~/.zshrc
+brew install svenluijten/tap/curve
 ```
 
-Restart your shell (or `source ~/.zshrc`) and `curve` is ready to use.
+## How it works
+
+Curve expects a project laid out as a bare repository with its worktrees next to it:
+
+```
+project/
+  .git/              bare repository
+  main/              worktree on the default branch  →  project.test
+  worktree-one/      any other worktree              →  worktree-one.project.test
+```
+
+The worktree on the default branch (whatever the bare repository's `HEAD` points at, usually `main` or `master`)
+is served as `project.test`. Every other worktree is served as `<folder>.project.test`. Names are lowercased, and
+anything that isn't a letter or digit becomes a `-`.
 
 ## Commands
 
-- `curve link` links the given worktree at the given domain.
-- `curve unlink` unlinks the given worktree.
+```
+curve link <path>     Serve the worktree at <path> with Herd
+curve unlink <path>   Stop serving the worktree at <path>
+curve cleanup         Pick broken Herd links to remove
+```
 
+`curve cleanup` lists every Herd link whose folder no longer exists, whether curve made it or not,
+and lets you pick which ones to remove. When it isn't run in a terminal, it only lists them.
