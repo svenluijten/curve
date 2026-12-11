@@ -93,6 +93,13 @@ func TestResolveNonBare(t *testing.T) {
 	}
 }
 
+func TestResolveNotARepository(t *testing.T) {
+	_, err := Resolve(t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "bare") {
+		t.Errorf("err = %v, want an error mentioning a bare repository", err)
+	}
+}
+
 func TestResolveDetachedHead(t *testing.T) {
 	project := testrepo.New(t, "main")
 	testrepo.Git(t, filepath.Join(project, "main"), "checkout", "--quiet", "--detach")

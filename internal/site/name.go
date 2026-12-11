@@ -39,9 +39,10 @@ func Resolve(path string) (Worktree, error) {
 		return Worktree{}, err
 	}
 
+	notBareWorktree := fmt.Errorf("%s is not a worktree of a bare repository (expected project/.git with worktrees next to it)", path)
 	out, err := git("-C", path, "rev-parse", "--show-toplevel", "--git-common-dir")
 	if err != nil {
-		return Worktree{}, err
+		return Worktree{}, notBareWorktree
 	}
 	root, common, _ := strings.Cut(out, "\n")
 	if !filepath.IsAbs(common) {
@@ -52,7 +53,7 @@ func Resolve(path string) (Worktree, error) {
 	}
 
 	if bare, _ := git("--git-dir", common, "rev-parse", "--is-bare-repository"); filepath.Base(common) != ".git" || bare != "true" {
-		return Worktree{}, fmt.Errorf("%s is not a worktree of a bare repository (expected project/.git with worktrees next to it)", path)
+		return Worktree{}, notBareWorktree
 	}
 
 	defaultBranch, err := git("--git-dir", common, "symbolic-ref", "--short", "HEAD")
