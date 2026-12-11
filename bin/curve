@@ -5,7 +5,7 @@ set -euo pipefail
 COMMAND="${1:-}"
 
 if [[ -z "$COMMAND" ]]; then
-    echo "Usage: ht <command> [arguments...]"
+    echo "Usage: curve <command> [arguments...]"
     exit 1
 fi
 
@@ -13,10 +13,10 @@ shift
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
-SCRIPT="${SCRIPT_DIR}/ht-${COMMAND}"
+SCRIPT="${SCRIPT_DIR}/curve-${COMMAND}"
 
 if [[ ! -x "$SCRIPT" ]]; then
-    SCRIPT="$(command -v "ht-${COMMAND}" || true)"
+    SCRIPT="$(command -v "curve-${COMMAND}" || true)"
 fi
 
 if [[ -z "$SCRIPT" ]]; then

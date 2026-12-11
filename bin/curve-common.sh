@@ -1,4 +1,4 @@
-# Shared helpers for the ht-* scripts. Source this file; don't execute it.
+# Shared helpers for the curve-* scripts. Source this file; don't execute it.
 
 # Convert a string into a valid DNS label.
 slugify() {
