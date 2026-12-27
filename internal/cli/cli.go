@@ -114,7 +114,12 @@ func link(env Env, path string) error {
 		}
 	}
 
-	if err := env.Herd(wt.Root, "link", wt.Name); err != nil {
+	args := []string{"link", wt.Name}
+	if wt.Name != wt.Project {
+		// A .env copied from another worktree has that worktree's APP_URL, which herd link would keep.
+		args = append(args, "--update-env")
+	}
+	if err := env.Herd(wt.Root, args...); err != nil {
 		return err
 	}
 	tld := site.TLD(env.HerdDir)
