@@ -48,7 +48,7 @@ func BrokenLinks(herdDir string) ([]Link, error) {
 }
 
 // LinksTo lists the names of the project's links that point at wt: "project" and anything ending in
-// ".project".
+// ".project". Links made for a branch wt was on before are among them.
 func LinksTo(herdDir string, wt Worktree) ([]string, error) {
 	root, err := os.Stat(wt.Root)
 	if err != nil {

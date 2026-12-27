@@ -21,26 +21,27 @@ Curve expects a project laid out as a bare repository with its worktrees next to
 project/
   .git/              bare repository
   main/              worktree on the default branch  →  project.test
-  worktree-one/      any other worktree              →  worktree-one.project.test
+  worktree-one/      worktree on branch feat/one     →  feat-one.project.test
 ```
 
 The worktree on the default branch (whatever the bare repository's `HEAD` points at, usually `main` or `master`)
-is served as `project.test`. Every other worktree is served as `<folder>.project.test`. Names are lowercased, and
-anything that isn't a letter or digit becomes a `-`.
+is served as `project.test`. Every other worktree is served as `<branch>.project.test`, or `<folder>.project.test`
+when it has no branch checked out. Names are lowercased, anything that isn't a letter or digit becomes a `-`, and each
+part is cut off at 63 characters.
 
-`curve link` removes the project's older links to the same worktree. It refuses to take over a name that is linked to
-another folder. `curve unlink` removes all of the project's links to the worktree.
+After switching a worktree to another branch, run `curve link` again: it links the new name and removes the
+project's older links to that worktree. It refuses to take over a name that is linked to another folder.
 
 ### Subdomains
 
 Every subdomain is served from the same worktree as the site it belongs to:
 
 ```
-project.test, my.project.test                              →  main/
-worktree-one.project.test, my.worktree-one.project.test    →  worktree-one/
+project.test, my.project.test                      →  main/
+feat-one.project.test, my.feat-one.project.test    →  worktree-one/
 ```
 
-On its own, Herd serves `my.worktree-one.project.test` from `main/`. The driver from `curve install` corrects that, for
+On its own, Herd serves `my.feat-one.project.test` from `main/`. The driver from `curve install` corrects that, for
 any Herd link with a dot in its name. It can't do so if the worktree on the default branch has its own
 `LocalValetDriver.php`, because Herd runs that first.
 

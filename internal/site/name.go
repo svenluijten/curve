@@ -30,7 +30,7 @@ func Slug(s string) string {
 
 // Resolve finds the worktree containing path, which must belong to a bare repository at
 // project/.git. The worktree on the default branch is served as "project"; any other worktree
-// as "folder.project".
+// as "branch.project", or "folder.project" when no branch is checked out.
 func Resolve(path string) (Worktree, error) {
 	path, err := filepath.Abs(path)
 	if err == nil {
@@ -66,14 +66,18 @@ func Resolve(path string) (Worktree, error) {
 		return Worktree{}, err
 	}
 
-	project, folder := Slug(filepath.Base(filepath.Dir(common))), Slug(filepath.Base(root))
-	if project == "" || folder == "" {
-		return Worktree{}, fmt.Errorf("cannot derive a Herd site name from %s: its folder names need letters or digits", root)
+	project := Slug(filepath.Base(filepath.Dir(common)))
+	label := Slug(branch)
+	if branch == "" {
+		label = Slug(filepath.Base(root))
+	}
+	if project == "" || label == "" {
+		return Worktree{}, fmt.Errorf("cannot derive a Herd site name for %s: its project folder and branch names need letters or digits", root)
 	}
 	if branch == defaultBranch {
 		return Worktree{Root: root, Name: project, Project: project}, nil
 	}
-	return Worktree{Root: root, Name: folder + "." + project, Project: project}, nil
+	return Worktree{Root: root, Name: label + "." + project, Project: project}, nil
 }
 
 func git(args ...string) (string, error) {
