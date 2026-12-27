@@ -93,10 +93,10 @@ func TestLink(t *testing.T) {
 	if !strings.HasSuffix(call.dir, "/My_Project/feature-one") {
 		t.Errorf("herd ran in %q, want the worktree root", call.dir)
 	}
-	if !reflect.DeepEqual(call.args, []string{"link", "feature-one.my-project"}) {
+	if !reflect.DeepEqual(call.args, []string{"link", "feat.my-project"}) {
 		t.Errorf("herd args = %q", call.args)
 	}
-	if !strings.Contains(h.stdout.String(), "http://feature-one.my-project.test") {
+	if !strings.Contains(h.stdout.String(), "http://feat.my-project.test") {
 		t.Errorf("stdout = %q, want the URL", h.stdout)
 	}
 }
@@ -249,8 +249,8 @@ func TestLinkRemovesOlderLinks(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
 	worktree := filepath.Join(project, "feature-one")
-	h.addLink(t, "feature-one.my-project", worktree)
-	h.addLink(t, "old-name.my-project", worktree)
+	h.addLink(t, "feat.my-project", worktree)
+	h.addLink(t, "feature-one.my-project", worktree) // made by v0.1.0
 	h.addLink(t, "my.feature-one.my-project", worktree)
 	h.addLink(t, "my-project", filepath.Join(project, "main"))
 	h.addLink(t, "feature-one.other", worktree)
@@ -259,7 +259,7 @@ func TestLinkRemovesOlderLinks(t *testing.T) {
 	if code := Run([]string{"link", worktree}, h.env); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
 	}
-	want := []string{"link feature-one.my-project", "unlink my.feature-one.my-project", "unlink old-name.my-project"}
+	want := []string{"link feat.my-project", "unlink feature-one.my-project", "unlink my.feature-one.my-project"}
 	if !reflect.DeepEqual(h.args(), want) {
 		t.Errorf("herd calls = %q, want %q", h.args(), want)
 	}
@@ -268,7 +268,7 @@ func TestLinkRemovesOlderLinks(t *testing.T) {
 func TestLinkRefusesNameOfAnotherFolder(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
-	h.addLink(t, "feature-one.my-project", t.TempDir())
+	h.addLink(t, "feat.my-project", t.TempDir())
 
 	if code := Run([]string{"link", filepath.Join(project, "feature-one")}, h.env); code != 1 {
 		t.Errorf("exit %d, want 1", code)
@@ -281,7 +281,7 @@ func TestLinkRefusesNameOfAnotherFolder(t *testing.T) {
 func TestLinkReplacesBrokenLink(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
-	h.addBrokenLink(t, "feature-one.my-project")
+	h.addBrokenLink(t, "feat.my-project")
 
 	if code := Run([]string{"link", filepath.Join(project, "feature-one")}, h.env); code != 0 {
 		t.Errorf("exit %d, stderr: %s", code, h.stderr)
@@ -292,14 +292,14 @@ func TestUnlinkRemovesAllLinksToWorktree(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
 	worktree := filepath.Join(project, "feature-one")
-	h.addLink(t, "feature-one.my-project", worktree)
-	h.addLink(t, "old-name.my-project", worktree)
+	h.addLink(t, "feature-one.my-project", worktree) // made by v0.1.0
+	h.addLink(t, "old-branch.my-project", worktree)
 	h.addLink(t, "feat.my-project", t.TempDir())
 
 	if code := Run([]string{"unlink", worktree}, h.env); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
 	}
-	want := []string{"unlink feature-one.my-project", "unlink old-name.my-project"}
+	want := []string{"unlink feature-one.my-project", "unlink old-branch.my-project"}
 	if !reflect.DeepEqual(h.args(), want) {
 		t.Errorf("herd calls = %q, want %q", h.args(), want)
 	}

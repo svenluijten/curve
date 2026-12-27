@@ -46,8 +46,8 @@ func TestResolveOtherWorktree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if wt.Name != "feature-one.my-project" {
-		t.Errorf("Name = %q, want feature-one.my-project", wt.Name)
+	if wt.Name != "feat.my-project" {
+		t.Errorf("Name = %q, want feat.my-project", wt.Name)
 	}
 }
 
@@ -113,11 +113,30 @@ func TestResolveDetachedHead(t *testing.T) {
 	}
 }
 
+func TestResolveSanitizesBranch(t *testing.T) {
+	project := testrepo.New(t, "main")
+	worktree := filepath.Join(project, "feature-one")
+	tests := map[string]string{
+		"Feature/New_Thing":                   "feature-new-thing.my-project",
+		"feature/" + strings.Repeat("a", 100): "feature-" + strings.Repeat("a", 55) + ".my-project",
+	}
+	for branch, want := range tests {
+		testrepo.Git(t, worktree, "checkout", "--quiet", "-b", branch)
+		wt, err := Resolve(worktree)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if wt.Name != want || wt.Project != "my-project" {
+			t.Errorf("on %s: got %+v, want name %q in my-project", branch, wt, want)
+		}
+	}
+}
+
 func TestResolveEmptySlug(t *testing.T) {
 	project := testrepo.New(t, "main")
-	testrepo.Git(t, project, "--git-dir", ".git", "worktree", "add", "--quiet", "-b", "odd", filepath.Join(project, "___"), "main")
+	testrepo.Git(t, project, "--git-dir", ".git", "worktree", "add", "--quiet", "-b", "___", filepath.Join(project, "odd"), "main")
 
-	_, err := Resolve(filepath.Join(project, "___"))
+	_, err := Resolve(filepath.Join(project, "odd"))
 	if err == nil || !strings.Contains(err.Error(), "site name") {
 		t.Errorf("err = %v, want an error about deriving a site name", err)
 	}
