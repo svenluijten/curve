@@ -66,7 +66,14 @@ func Resolve(path string) (Worktree, error) {
 		return Worktree{}, err
 	}
 
-	project := Slug(filepath.Base(filepath.Dir(common)))
+	// A project folder is often named after a domain, so keep its dots.
+	var labels []string
+	for part := range strings.SplitSeq(filepath.Base(filepath.Dir(common)), ".") {
+		if label := Slug(part); label != "" {
+			labels = append(labels, label)
+		}
+	}
+	project := strings.Join(labels, ".")
 	label := Slug(branch)
 	if branch == "" {
 		label = Slug(filepath.Base(root))

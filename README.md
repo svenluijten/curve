@@ -27,7 +27,8 @@ project/
 The worktree on the default branch (whatever the bare repository's `HEAD` points at, usually `main` or `master`)
 is served as `project.test`. Every other worktree is served as `<branch>.project.test`, or `<folder>.project.test`
 when it has no branch checked out. Names are lowercased, anything that isn't a letter or digit becomes a `-`, and each
-part is cut off at 63 characters.
+part is cut off at 63 characters. Dots in the project folder's name are kept, so `example.com/` is served as
+`example.com.test`.
 
 After switching a worktree to another branch, run `curve link` again: it links the new name and removes the
 project's older links to that worktree. It refuses to take over a name that is linked to another folder.
