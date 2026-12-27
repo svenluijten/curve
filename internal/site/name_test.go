@@ -132,6 +132,25 @@ func TestResolveSanitizesBranch(t *testing.T) {
 	}
 }
 
+func TestResolveKeepsDotsInProjectOnly(t *testing.T) {
+	project := filepath.Join(t.TempDir(), "My_Site..com")
+	if err := os.Rename(testrepo.New(t, "main"), project); err != nil {
+		t.Fatal(err)
+	}
+	testrepo.Git(t, filepath.Join(project, ".git"), "worktree", "repair", filepath.Join(project, "main"), filepath.Join(project, "feature-one"))
+	testrepo.Git(t, filepath.Join(project, "feature-one"), "checkout", "--quiet", "-b", "release/1.2")
+
+	for folder, want := range map[string]string{"main": "my-site.com", "feature-one": "release-1-2.my-site.com"} {
+		wt, err := Resolve(filepath.Join(project, folder))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if wt.Name != want {
+			t.Errorf("Name of %s = %q, want %q", folder, wt.Name, want)
+		}
+	}
+}
+
 func TestResolveEmptySlug(t *testing.T) {
 	project := testrepo.New(t, "main")
 	testrepo.Git(t, project, "--git-dir", ".git", "worktree", "add", "--quiet", "-b", "___", filepath.Join(project, "odd"), "main")

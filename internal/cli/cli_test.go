@@ -260,6 +260,25 @@ func TestLinkDefaultBranchKeepsAppURL(t *testing.T) {
 	}
 }
 
+func TestLinkHintsForDefaultBranchOfDottedProject(t *testing.T) {
+	h := newHarness(t)
+	project := filepath.Join(t.TempDir(), "example.com")
+	if err := os.Rename(testrepo.New(t, "main"), project); err != nil {
+		t.Fatal(err)
+	}
+	testrepo.Git(t, filepath.Join(project, ".git"), "worktree", "repair", filepath.Join(project, "main"))
+
+	if code := Run([]string{"link", filepath.Join(project, "main")}, h.env); code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
+	}
+	if want := []string{"link example.com"}; !reflect.DeepEqual(h.args(), want) {
+		t.Errorf("herd calls = %q, want %q", h.args(), want)
+	}
+	if !strings.Contains(h.stdout.String(), "curve install") {
+		t.Errorf("stdout = %q, want a hint to run curve install", h.stdout)
+	}
+}
+
 func TestLinkRemovesOlderLinks(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
