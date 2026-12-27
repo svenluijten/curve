@@ -28,6 +28,9 @@ The worktree on the default branch (whatever the bare repository's `HEAD` points
 is served as `project.test`. Every other worktree is served as `<folder>.project.test`. Names are lowercased, and
 anything that isn't a letter or digit becomes a `-`.
 
+`curve link` removes the project's older links to the same worktree. It refuses to take over a name that is linked to
+another folder. `curve unlink` removes all of the project's links to the worktree.
+
 ### Subdomains
 
 Every subdomain is served from the same worktree as the site it belongs to:

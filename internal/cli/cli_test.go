@@ -63,6 +63,22 @@ func (h *harness) addBrokenLink(t *testing.T, name string) {
 	}
 }
 
+func (h *harness) addLink(t *testing.T, name, target string) {
+	t.Helper()
+	if err := os.Symlink(target, filepath.Join(h.env.HerdDir, "Sites", name)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// args are the arguments of every herd call so far, each joined with spaces.
+func (h *harness) args() []string {
+	var all []string
+	for _, call := range h.calls {
+		all = append(all, strings.Join(call.args, " "))
+	}
+	return all
+}
+
 func TestLink(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
@@ -95,6 +111,7 @@ func TestLinkMissingPath(t *testing.T) {
 func TestUnlinkPath(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
+	h.addLink(t, "my-project", filepath.Join(project, "main"))
 
 	if code := Run([]string{"unlink", filepath.Join(project, "main")}, h.env); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
@@ -225,6 +242,78 @@ func TestUnlinkPathThatIsGone(t *testing.T) {
 	}
 	if len(h.calls) != 0 {
 		t.Errorf("herd calls = %+v, want none", h.calls)
+	}
+}
+
+func TestLinkRemovesOlderLinks(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+	worktree := filepath.Join(project, "feature-one")
+	h.addLink(t, "feature-one.my-project", worktree)
+	h.addLink(t, "old-name.my-project", worktree)
+	h.addLink(t, "my.feature-one.my-project", worktree)
+	h.addLink(t, "my-project", filepath.Join(project, "main"))
+	h.addLink(t, "feature-one.other", worktree)
+	h.addLink(t, "not-my-project", worktree)
+
+	if code := Run([]string{"link", worktree}, h.env); code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
+	}
+	want := []string{"link feature-one.my-project", "unlink my.feature-one.my-project", "unlink old-name.my-project"}
+	if !reflect.DeepEqual(h.args(), want) {
+		t.Errorf("herd calls = %q, want %q", h.args(), want)
+	}
+}
+
+func TestLinkRefusesNameOfAnotherFolder(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+	h.addLink(t, "feature-one.my-project", t.TempDir())
+
+	if code := Run([]string{"link", filepath.Join(project, "feature-one")}, h.env); code != 1 {
+		t.Errorf("exit %d, want 1", code)
+	}
+	if !strings.Contains(h.stderr.String(), "already linked") || len(h.calls) != 0 {
+		t.Errorf("stderr = %q, herd calls = %q, want a refusal and no calls", h.stderr, h.args())
+	}
+}
+
+func TestLinkReplacesBrokenLink(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+	h.addBrokenLink(t, "feature-one.my-project")
+
+	if code := Run([]string{"link", filepath.Join(project, "feature-one")}, h.env); code != 0 {
+		t.Errorf("exit %d, stderr: %s", code, h.stderr)
+	}
+}
+
+func TestUnlinkRemovesAllLinksToWorktree(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+	worktree := filepath.Join(project, "feature-one")
+	h.addLink(t, "feature-one.my-project", worktree)
+	h.addLink(t, "old-name.my-project", worktree)
+	h.addLink(t, "feat.my-project", t.TempDir())
+
+	if code := Run([]string{"unlink", worktree}, h.env); code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
+	}
+	want := []string{"unlink feature-one.my-project", "unlink old-name.my-project"}
+	if !reflect.DeepEqual(h.args(), want) {
+		t.Errorf("herd calls = %q, want %q", h.args(), want)
+	}
+}
+
+func TestUnlinkNotLinked(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+
+	if code := Run([]string{"unlink", filepath.Join(project, "main")}, h.env); code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
+	}
+	if !strings.Contains(h.stdout.String(), "is not linked") || len(h.calls) != 0 {
+		t.Errorf("stdout = %q, herd calls = %q", h.stdout, h.args())
 	}
 }
 

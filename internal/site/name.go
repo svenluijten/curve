@@ -11,8 +11,9 @@ import (
 
 // Worktree is a git worktree and the Herd site name (without TLD) it is served under.
 type Worktree struct {
-	Root string
-	Name string
+	Root    string
+	Name    string
+	Project string // the name of the worktree on the default branch
 }
 
 var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
@@ -70,9 +71,9 @@ func Resolve(path string) (Worktree, error) {
 		return Worktree{}, fmt.Errorf("cannot derive a Herd site name from %s: its folder names need letters or digits", root)
 	}
 	if branch == defaultBranch {
-		return Worktree{Root: root, Name: project}, nil
+		return Worktree{Root: root, Name: project, Project: project}, nil
 	}
-	return Worktree{Root: root, Name: folder + "." + project}, nil
+	return Worktree{Root: root, Name: folder + "." + project, Project: project}, nil
 }
 
 func git(args ...string) (string, error) {

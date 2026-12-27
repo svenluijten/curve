@@ -7,6 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/svenluijten/curve/internal/site"
@@ -48,9 +50,9 @@ func Run(args []string, env Env) int {
 	case args[0] == "uninstall" && len(args) == 1:
 		err = uninstall(env)
 	case args[0] == "link" && len(args) == 2:
-		err = changeLink(env, "link", args[1])
+		err = link(env, args[1])
 	case args[0] == "unlink" && len(args) == 2:
-		err = changeLink(env, "unlink", args[1])
+		err = unlink(env, args[1])
 	case args[0] == "cleanup" && len(args) == 1:
 		err = cleanup(env)
 	default:
@@ -87,28 +89,78 @@ func uninstall(env Env) error {
 	return nil
 }
 
-// changeLink runs `herd link` or `herd unlink` for the worktree containing path.
-func changeLink(env Env, action, path string) error {
-	if _, err := os.Stat(path); action == "unlink" && errors.Is(err, fs.ErrNotExist) {
+// link serves the worktree containing path under its current name only.
+func link(env Env, path string) error {
+	wt, err := site.Resolve(path)
+	if err != nil {
+		return err
+	}
+	existing, err := site.LinksTo(env.HerdDir, wt)
+	if err != nil {
+		return err
+	}
+
+	// herd link silently replaces a link to another folder.
+	if !slices.Contains(existing, wt.Name) {
+		linkPath := filepath.Join(env.HerdDir, "Sites", wt.Name)
+		if _, err := os.Stat(linkPath); err == nil {
+			target, err := filepath.EvalSymlinks(linkPath)
+			if err != nil {
+				return err
+			}
+			return fmt.Errorf("%s is already linked to %s; run herd unlink %s first to replace it", wt.Name, target, wt.Name)
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+
+	if err := env.Herd(wt.Root, "link", wt.Name); err != nil {
+		return err
+	}
+	tld := site.TLD(env.HerdDir)
+	fmt.Fprintf(env.Stdout, "Linked http://%s.%s → %s\n", wt.Name, tld, wt.Root)
+
+	for _, name := range existing {
+		if name == wt.Name {
+			continue
+		}
+		if err := env.Herd(wt.Root, "unlink", name); err != nil {
+			return err
+		}
+		fmt.Fprintf(env.Stdout, "Unlinked %s.%s, an older link to this worktree\n", name, tld)
+	}
+
+	// Herd serves the subdomains of names without a dot itself.
+	if strings.Contains(wt.Name, ".") && !site.DriverInstalled(env.HerdDir) {
+		fmt.Fprintln(env.Stdout, "Run curve install to serve its subdomains from this worktree too; the Herd driver is missing or outdated.")
+	}
+	return nil
+}
+
+// unlink removes all of the project's links to the worktree containing path.
+func unlink(env Env, path string) error {
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s does not exist; run curve cleanup to remove broken Herd links", path)
 	}
 	wt, err := site.Resolve(path)
 	if err != nil {
 		return err
 	}
-	if err := env.Herd(wt.Root, action, wt.Name); err != nil {
+	names, err := site.LinksTo(env.HerdDir, wt)
+	if err != nil {
 		return err
 	}
+	if len(names) == 0 {
+		fmt.Fprintf(env.Stdout, "%s is not linked.\n", wt.Root)
+		return nil
+	}
 
-	domain := wt.Name + "." + site.TLD(env.HerdDir)
-	if action == "link" {
-		fmt.Fprintf(env.Stdout, "Linked http://%s → %s\n", domain, wt.Root)
-		// Herd serves the subdomains of names without a dot itself.
-		if strings.Contains(wt.Name, ".") && !site.DriverInstalled(env.HerdDir) {
-			fmt.Fprintln(env.Stdout, "Run curve install to serve its subdomains from this worktree too; the Herd driver is missing or outdated.")
+	tld := site.TLD(env.HerdDir)
+	for _, name := range names {
+		if err := env.Herd(wt.Root, "unlink", name); err != nil {
+			return err
 		}
-	} else {
-		fmt.Fprintf(env.Stdout, "Unlinked %s\n", domain)
+		fmt.Fprintf(env.Stdout, "Unlinked %s.%s\n", name, tld)
 	}
 	return nil
 }
