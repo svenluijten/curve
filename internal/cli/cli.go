@@ -7,11 +7,14 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"strings"
 
 	"github.com/svenluijten/curve/internal/site"
 )
 
 const usage = `Usage:
+  curve install         Make Herd serve every subdomain of a linked worktree
+  curve uninstall       Undo curve install
   curve link <path>     Serve the worktree at <path> with Herd
   curve unlink <path>   Stop serving the worktree at <path>
   curve cleanup         Pick broken Herd links to remove
@@ -40,6 +43,10 @@ func Run(args []string, env Env) int {
 		fmt.Fprintf(env.Stdout, "curve %s\n", env.Version)
 	case args[0] == "--help" || args[0] == "-h":
 		fmt.Fprint(env.Stdout, usage)
+	case args[0] == "install" && len(args) == 1:
+		err = install(env)
+	case args[0] == "uninstall" && len(args) == 1:
+		err = uninstall(env)
 	case args[0] == "link" && len(args) == 2:
 		err = changeLink(env, "link", args[1])
 	case args[0] == "unlink" && len(args) == 2:
@@ -58,6 +65,28 @@ func Run(args []string, env Env) int {
 	return 0
 }
 
+func install(env Env) error {
+	if err := site.InstallDriver(env.HerdDir); err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Stdout, "Installed %s\n", site.DriverPath(env.HerdDir))
+	return nil
+}
+
+func uninstall(env Env) error {
+	path := site.DriverPath(env.HerdDir)
+	err := os.Remove(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		fmt.Fprintln(env.Stdout, "The Herd driver is not installed.")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(env.Stdout, "Removed %s\n", path)
+	return nil
+}
+
 // changeLink runs `herd link` or `herd unlink` for the worktree containing path.
 func changeLink(env Env, action, path string) error {
 	if _, err := os.Stat(path); action == "unlink" && errors.Is(err, fs.ErrNotExist) {
@@ -74,6 +103,10 @@ func changeLink(env Env, action, path string) error {
 	domain := wt.Name + "." + site.TLD(env.HerdDir)
 	if action == "link" {
 		fmt.Fprintf(env.Stdout, "Linked http://%s → %s\n", domain, wt.Root)
+		// Herd serves the subdomains of names without a dot itself.
+		if strings.Contains(wt.Name, ".") && !site.DriverInstalled(env.HerdDir) {
+			fmt.Fprintln(env.Stdout, "Run curve install to serve its subdomains from this worktree too; the Herd driver is missing or outdated.")
+		}
 	} else {
 		fmt.Fprintf(env.Stdout, "Unlinked %s\n", domain)
 	}

@@ -7,7 +7,11 @@ bare git repositories and [Worktrunk](https://worktrunk.dev).
 
 ```bash
 brew install svenluijten/tap/curve
+curve install
 ```
+
+`curve install` adds a small driver to Herd's configuration, which [subdomains](#subdomains) of your worktrees need.
+Run it again when `curve link` says the driver is outdated, and run `curve uninstall` before you remove curve.
 
 ## How it works
 
@@ -24,9 +28,24 @@ The worktree on the default branch (whatever the bare repository's `HEAD` points
 is served as `project.test`. Every other worktree is served as `<folder>.project.test`. Names are lowercased, and
 anything that isn't a letter or digit becomes a `-`.
 
+### Subdomains
+
+Every subdomain is served from the same worktree as the site it belongs to:
+
+```
+project.test, my.project.test                              →  main/
+worktree-one.project.test, my.worktree-one.project.test    →  worktree-one/
+```
+
+On its own, Herd serves `my.worktree-one.project.test` from `main/`. The driver from `curve install` corrects that, for
+any Herd link with a dot in its name. It can't do so if the worktree on the default branch has its own
+`LocalValetDriver.php`, because Herd runs that first.
+
 ## Commands
 
 ```
+curve install         Make Herd serve every subdomain of a linked worktree
+curve uninstall       Undo curve install
 curve link <path>     Serve the worktree at <path> with Herd
 curve unlink <path>   Stop serving the worktree at <path>
 curve cleanup         Pick broken Herd links to remove
