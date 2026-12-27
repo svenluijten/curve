@@ -32,6 +32,9 @@ part is cut off at 63 characters.
 After switching a worktree to another branch, run `curve link` again: it links the new name and removes the
 project's older links to that worktree. It refuses to take over a name that is linked to another folder.
 
+For worktrees that aren't on the default branch, `curve link` also sets `APP_URL` in `.env` to the new URL,
+replacing any scheme, port or path you had there.
+
 ### Subdomains
 
 Every subdomain is served from the same worktree as the site it belongs to:

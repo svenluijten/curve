@@ -93,7 +93,7 @@ func TestLink(t *testing.T) {
 	if !strings.HasSuffix(call.dir, "/My_Project/feature-one") {
 		t.Errorf("herd ran in %q, want the worktree root", call.dir)
 	}
-	if !reflect.DeepEqual(call.args, []string{"link", "feat.my-project"}) {
+	if !reflect.DeepEqual(call.args, []string{"link", "feat.my-project", "--update-env"}) {
 		t.Errorf("herd args = %q", call.args)
 	}
 	if !strings.Contains(h.stdout.String(), "http://feat.my-project.test") {
@@ -245,6 +245,21 @@ func TestUnlinkPathThatIsGone(t *testing.T) {
 	}
 }
 
+func TestLinkDefaultBranchKeepsAppURL(t *testing.T) {
+	h := newHarness(t)
+	project := testrepo.New(t, "main")
+
+	if code := Run([]string{"link", filepath.Join(project, "main")}, h.env); code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
+	}
+	if want := []string{"link my-project"}; !reflect.DeepEqual(h.args(), want) {
+		t.Errorf("herd calls = %q, want %q", h.args(), want)
+	}
+	if strings.Contains(h.stdout.String(), "curve install") {
+		t.Errorf("stdout = %q, want no hint: Herd serves these subdomains itself", h.stdout)
+	}
+}
+
 func TestLinkRemovesOlderLinks(t *testing.T) {
 	h := newHarness(t)
 	project := testrepo.New(t, "main")
@@ -259,7 +274,7 @@ func TestLinkRemovesOlderLinks(t *testing.T) {
 	if code := Run([]string{"link", worktree}, h.env); code != 0 {
 		t.Fatalf("exit %d, stderr: %s", code, h.stderr)
 	}
-	want := []string{"link feat.my-project", "unlink feature-one.my-project", "unlink my.feature-one.my-project"}
+	want := []string{"link feat.my-project --update-env", "unlink feature-one.my-project", "unlink my.feature-one.my-project"}
 	if !reflect.DeepEqual(h.args(), want) {
 		t.Errorf("herd calls = %q, want %q", h.args(), want)
 	}
