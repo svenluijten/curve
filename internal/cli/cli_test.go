@@ -227,3 +227,52 @@ func TestUnlinkPathThatIsGone(t *testing.T) {
 		t.Errorf("herd calls = %+v, want none", h.calls)
 	}
 }
+
+func TestInstallAndUninstall(t *testing.T) {
+	h := newHarness(t)
+	worktree := filepath.Join(testrepo.New(t, "main"), "feature-one")
+	run := func(args ...string) string {
+		t.Helper()
+		h.stdout.Reset()
+		if code := Run(args, h.env); code != 0 {
+			t.Fatalf("%q: exit %d, stderr: %s", args, code, h.stderr)
+		}
+		return h.stdout.String()
+	}
+
+	if out := run("link", worktree); !strings.Contains(out, "curve install") {
+		t.Errorf("link without the driver printed %q, want a hint", out)
+	}
+	run("install")
+	if out := run("link", worktree); strings.Contains(out, "curve install") {
+		t.Errorf("link with the driver printed %q, want no hint", out)
+	}
+
+	path := site.DriverPath(h.env.HerdDir)
+	if err := os.WriteFile(path, []byte("<?php // older version"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out := run("link", worktree); !strings.Contains(out, "curve install") {
+		t.Errorf("link with an outdated driver printed %q, want a hint", out)
+	}
+	run("install")
+	if !site.DriverInstalled(h.env.HerdDir) {
+		t.Error("install did not update the outdated driver")
+	}
+
+	run("uninstall")
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("driver still there after uninstall: %v", err)
+	}
+	if out := run("uninstall"); !strings.Contains(out, "not installed") {
+		t.Errorf("second uninstall printed %q", out)
+	}
+}
+
+func TestInstallWithoutHerd(t *testing.T) {
+	h := newHarness(t)
+	h.env.HerdDir = filepath.Join(t.TempDir(), "nope")
+	if code := Run([]string{"install"}, h.env); code != 1 {
+		t.Errorf("exit %d, want 1", code)
+	}
+}
